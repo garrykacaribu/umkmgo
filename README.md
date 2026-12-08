@@ -38,13 +38,16 @@ Gunakan tombol **Panduan demo** di strip atas untuk menjalankan 6 skenario uji. 
 - Data disimpan di `localStorage` browser masing-masing pengunjung
 - Responsif untuk desktop dan HP
 
-## Keterbatasan
+## Versi backend (Laravel + MySQL)
 
-Ini prototype frontend, belum memiliki backend:
+Folder [`backend/`](backend/) berisi aplikasi lengkap dengan Laravel 12 dan database MySQL: akun sungguhan, pesanan tersimpan di database, unggah bukti bayar, panel admin, tiket, dan 12 tes otomatis. Cara menjalankan ada di [`backend/README.md`](backend/README.md).
+
+## Keterbatasan versi demo (index.html)
+
+Halaman demo di GitHub Pages adalah prototype frontend tanpa backend:
 - login, pembayaran, dan notifikasi hanya disimulasikan,
 - data tersimpan per browser, sehingga pesanan dari satu perangkat tidak terlihat di perangkat lain.
 
-Rencana pengembangan berikutnya adalah membangun backend dengan Laravel + MySQL.
 
 ## Pembuat
 

@@ -472,13 +472,13 @@ button.stat:hover{border-color:var(--accent)}
   .step .dot{grid-row:span 2}
   .step::before{top:34px;left:15px;bottom:2px;right:auto;width:2px;height:auto}
   .order-card{grid-template-columns:minmax(0,1fr)}
-  .tbl.stack thead{display:none}
-  .tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block;width:100%}
-  .tbl.stack tr{padding:12px 16px;border-bottom:1px solid var(--line)}
-  .tbl.stack td{border:0;padding:4px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
-  .tbl.stack td::before{content:attr(data-label);color:var(--ink-3);font-size:12.5px;font-weight:600;text-align:left}
-  .tbl.stack td.main{display:block;text-align:left;padding-bottom:8px}
-  .tbl.stack td.main::before{display:none}
+  .tbl.tbl-cards thead{display:none}
+  .tbl.tbl-cards,.tbl.tbl-cards tbody,.tbl.tbl-cards tr,.tbl.tbl-cards td{display:block;width:100%}
+  .tbl.tbl-cards tr{padding:12px 16px;border-bottom:1px solid var(--line)}
+  .tbl.tbl-cards td{border:0;padding:4px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
+  .tbl.tbl-cards td::before{content:attr(data-label);color:var(--ink-3);font-size:12.5px;font-weight:600;text-align:left}
+  .tbl.tbl-cards td.main{display:block;text-align:left;padding-bottom:8px}
+  .tbl.tbl-cards td.main::before{display:none}
   .process li{grid-template-columns:minmax(0,1fr);gap:4px}
   .cta-band{padding:24px}
   .foot-grid{grid-template-columns:minmax(0,1fr)}
@@ -1322,7 +1322,7 @@ function vOrder(id){
 /* ===================== customer: support ===================== */
 function needLogin(what){ return `<div class="panel empty">${ic('lock','xl')}<h2>Masuk untuk ${what}</h2><p class="muted">Gunakan akun yang Anda pakai saat memesan.</p>${btn('Masuk',{act:'loginFrom',attrs:'data-v="support"'})}</div>`; }
 function ticketRows(list, view='customer'){
-  return `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Tiket</th><th>Pesanan</th>${view==='admin'?'<th>Pelanggan</th>':''}<th>Status</th><th>Diperbarui</th></tr></thead><tbody>${list.map(t => `<tr class="click" data-go="${view==='admin'?'admin-ticket':'ticket'}:${t.id}" tabindex="0">
+  return `<div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Tiket</th><th>Pesanan</th>${view==='admin'?'<th>Pelanggan</th>':''}<th>Status</th><th>Diperbarui</th></tr></thead><tbody>${list.map(t => `<tr class="click" data-go="${view==='admin'?'admin-ticket':'ticket'}:${t.id}" tabindex="0">
     <td class="main"><div class="cell-main">${esc(t.title)}</div><div class="cell-sub"><span class="mono">${t.id}</span> · ${esc(t.cat)}</div></td>
     <td data-label="Pesanan"><span class="mono small">${t.order}</span></td>
     ${view==='admin'?`<td data-label="Pelanggan">${esc((account(t.email)||{}).name||t.email)}</td>`:''}
@@ -1438,7 +1438,7 @@ function vAdminLogin(){
 /* ===================== admin: dashboard ===================== */
 function orderTable(list, opts={}){
   if (!list.length) return opts.empty || '';
-  return `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Pesanan</th>${opts.compact?'':'<th>Pelanggan</th>'}<th>Paket</th><th class="r">Total</th>${opts.compact?'':'<th>Dibuat</th>'}<th>Status</th></tr></thead><tbody>${list.map(o => `<tr class="click" data-go="admin-order:${o.id}" tabindex="0">
+  return `<div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Pesanan</th>${opts.compact?'':'<th>Pelanggan</th>'}<th>Paket</th><th class="r">Total</th>${opts.compact?'':'<th>Dibuat</th>'}<th>Status</th></tr></thead><tbody>${list.map(o => `<tr class="click" data-go="admin-order:${o.id}" tabindex="0">
     <td class="main"><div class="cell-main">${esc(o.business)}</div><div class="cell-sub mono">${o.id}</div></td>
     ${opts.compact?'':`<td data-label="Pelanggan">${esc(custName(o))}</td>`}
     <td data-label="Paket">${esc(o.pkg?(pkgById(o.pkg)||{name:o.pkg}).name:'Layanan')}</td>
@@ -1516,12 +1516,12 @@ function vAdminOrder(id){
 function vAdminServices(){
   const d = D(); const used = id => d.orders.filter(o => o.pkg===id).length;
   return `<div class="row-between"><div class="stack-sm"><h1 style="font-size:clamp(24px,3vw,30px)">Layanan & Paket</h1><p class="muted">Perubahan harga dan isi paket langsung tampil di halaman Paket & Harga.</p></div>${btn('Tambah paket',{go:'admin-service:new',icon:'plus'})}</div>
-    <section class="panel"><div class="toolbar"><h2 class="grow" style="font-size:20px">Paket</h2></div><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Paket</th><th class="r">Harga</th><th>Estimasi</th><th>Dipakai</th><th>Tampil di situs</th><th class="r">Aksi</th></tr></thead><tbody>
+    <section class="panel"><div class="toolbar"><h2 class="grow" style="font-size:20px">Paket</h2></div><div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Paket</th><th class="r">Harga</th><th>Estimasi</th><th>Dipakai</th><th>Tampil di situs</th><th class="r">Aksi</th></tr></thead><tbody>
       ${d.packages.map(p => `<tr><td class="main"><div class="cell-main">${esc(p.name)} ${p.recommended?`<span class="badge b-gold" style="margin-left:6px">Rekomendasi</span>`:''}</div><div class="cell-sub">${esc(p.tagline)}</div></td><td data-label="Harga" class="r num">${rp(p.price)}</td><td data-label="Estimasi">${p.est} hari kerja</td><td data-label="Dipakai">${used(p.id)} pesanan</td>
         <td data-label="Tampil"><label class="switch" style="padding:0;justify-content:flex-start" for="vis-${p.id}"><input type="checkbox" id="vis-${p.id}" ${p.visible?'checked':''} data-act="togglePkg" data-id="${p.id}"><span class="small">${p.visible?'Tampil':'Disembunyikan'}</span></label></td>
         <td data-label="Aksi" class="r">${btn('Ubah',{kind:'ghost',size:'sm',icon:'edit',go:'admin-service:'+p.id})}</td></tr>`).join('')}
     </tbody></table></div></section>
-    <section class="panel"><div class="toolbar"><h2 class="grow" style="font-size:20px">Layanan tambahan</h2></div><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Layanan</th><th class="r">Harga</th><th>Satuan</th><th class="r">Aksi</th></tr></thead><tbody>
+    <section class="panel"><div class="toolbar"><h2 class="grow" style="font-size:20px">Layanan tambahan</h2></div><div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Layanan</th><th class="r">Harga</th><th>Satuan</th><th class="r">Aksi</th></tr></thead><tbody>
       ${d.addons.map(a => `<tr><td class="main"><div class="cell-main">${esc(a.name)}</div><div class="cell-sub">${esc(a.desc)}</div></td><td data-label="Harga" class="r num">${rp(a.price)}</td><td data-label="Satuan">per ${a.unit}</td><td data-label="Aksi" class="r">${btn('Ubah harga',{kind:'ghost',size:'sm',icon:'edit',act:'editAddon',attrs:`data-id="${a.id}"`})}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
@@ -1560,7 +1560,7 @@ function vAdminCustomers(){
   const d = D();
   const rows = d.accounts.map(a => { const os = d.orders.filter(o => o.email===a.email); const paid = os.filter(o => o.stages.pembayaran).reduce((s,o)=>s+payTotal(o),0); const last = os.map(o=>o.created).sort().pop(); return {a, n:os.length, paid, last}; }).filter(r => r.n).sort((x,y) => (y.last||'').localeCompare(x.last||''));
   return `<div class="stack-sm"><h1 style="font-size:clamp(24px,3vw,30px)">Pelanggan</h1><p class="muted">${rows.length} pelanggan dengan pesanan. Klik baris untuk melihat pesanannya.</p></div>
-    <section class="panel"><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Pelanggan</th><th>Usaha</th><th>Kota</th><th>WhatsApp</th><th class="r">Pesanan</th><th class="r">Total lunas</th><th>Terakhir pesan</th></tr></thead><tbody>
+    <section class="panel"><div class="tbl-wrap"><table class="tbl tbl-cards"><thead><tr><th>Pelanggan</th><th>Usaha</th><th>Kota</th><th>WhatsApp</th><th class="r">Pesanan</th><th class="r">Total lunas</th><th>Terakhir pesan</th></tr></thead><tbody>
     ${rows.map(({a,n,paid,last}) => `<tr class="click" data-act="customerOrders" data-v="${esc(a.business)}" tabindex="0"><td class="main"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar">${initials(a.name)}</span><div><div class="cell-main">${esc(a.name)}</div><div class="cell-sub">${esc(a.email)}</div></div></div></td><td data-label="Usaha">${esc(a.business)}<div class="cell-sub">${esc(a.type)}</div></td><td data-label="Kota">${esc(a.city)}</td><td data-label="WhatsApp" class="mono small">${esc(a.wa)}</td><td data-label="Pesanan" class="r num">${n}</td><td data-label="Total lunas" class="r num">${rp(paid)}</td><td data-label="Terakhir" class="small muted">${fDate(last)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
