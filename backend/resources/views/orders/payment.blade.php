@@ -13,6 +13,25 @@
     <div class="cols-2">
         <div class="stack">
             <x-note kind="warn" icon="clock">Bayar sebelum <b>{{ $F::dt($order->pay_deadline) }}</b>.</x-note>
+            @error('pay')<div class="err-summary" role="alert"><x-icon name="alert" size="sm" /> {{ $message }}</div>@enderror
+            @if($onlinePay)
+                <section class="panel pad stack" id="bayar-online">
+                    <div class="stack-sm">
+                        <span class="eyebrow">Cara tercepat</span>
+                        <h3>Bayar otomatis</h3>
+                        <p class="muted small">Virtual Account, QRIS, GoPay, atau kartu. Pesanan langsung lunas tanpa perlu mengunggah bukti dan tanpa menunggu admin memeriksa.</p>
+                    </div>
+                    <form method="post" action="{{ route('orders.snap', $order) }}">@csrf
+                        <button class="btn btn-primary btn-block" type="submit"><x-icon name="shield" size="sm" />Bayar {{ $rp($total) }} sekarang</button>
+                    </form>
+                    @if($snapSandbox)<x-note kind="mute">Mode uji coba Midtrans: tidak ada uang sungguhan yang berpindah.</x-note>@endif
+                </section>
+                <div class="row-between" style="gap:12px;align-items:center">
+                    <span style="flex:1;height:1px;background:var(--line, #e5e7eb)"></span>
+                    <span class="small muted">atau transfer manual</span>
+                    <span style="flex:1;height:1px;background:var(--line, #e5e7eb)"></span>
+                </div>
+            @endif
             <section class="panel pad stack">
                 <div class="stack-sm"><span class="eyebrow">Jumlah yang harus dibayar</span><div class="row-between"><span class="amount">{!! $amount !!}</span><button type="button" class="btn btn-secondary btn-sm" data-copy="{{ $total }}"><x-icon name="copy" size="sm" />Salin jumlah</button></div><p class="help">Transfer tepat sampai 3 digit terakhir agar pembayaran cepat dicocokkan.</p></div>
                 <form class="tabs" method="post" action="{{ route('orders.method', $order) }}" role="tablist" aria-label="Metode pembayaran">@csrf
@@ -43,4 +62,21 @@
         </aside>
     </div>
 </div>
+@if($onlinePay)
+    @push('scripts')
+        <script src="{{ $snapScript }}" data-client-key="{{ $snapClientKey }}"></script>
+        @if(session('snap_token'))
+            <script>
+                window.addEventListener('load', function () {
+                    if (!window.snap) return;
+                    snap.pay(@json(session('snap_token')), {
+                        onSuccess: function () { window.location.href = @json(route('orders.show', $order)); },
+                        onPending: function () { window.location.href = @json(route('orders.show', $order)); },
+                        onError: function () { window.location.reload(); }
+                    });
+                });
+            </script>
+        @endif
+    @endpush
+@endif
 @endsection

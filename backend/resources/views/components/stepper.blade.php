@@ -7,7 +7,7 @@
             $cur = ! $done && $i === $idx;
             $date = $order->{$s['col']};
             $meta = $done ? ($date ? \App\Support\Fmt::date($date) : 'Selesai')
-                : ($cur ? ($order->status === 'menunggu_bayar' ? 'Menunggu pembayaran' : ($order->status === 'verifikasi' ? 'Sedang diverifikasi' : 'Sedang berjalan')) : $s['hint']);
+                : ($cur ? ($order->status === 'menunggu_bayar' ? 'Menunggu pembayaran' : ($order->status === 'verifikasi' ? ($order->paid_at ? 'Lunas · menunggu jadwal' : 'Sedang diverifikasi') : 'Sedang berjalan')) : $s['hint']);
         @endphp
         <li class="step {{ $done ? 'done' : ($cur ? 'cur' : '') }}" @if($cur) aria-current="step" @endif>
             <span class="dot">@if($done)<x-icon name="check" />@else{{ $i + 1 }}@endif</span>

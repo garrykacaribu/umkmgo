@@ -21,9 +21,14 @@
 <section class="panel pad stack"><h2 style="font-size:20px">Tindakan</h2>
     @switch($order->status)
         @case('verifikasi')
-            <div class="cols-2e">
+            <div class="{{ $order->paidByGateway() ? 'stack' : 'cols-2e' }}">
                 <form class="stack-sm" method="post" action="{{ route('admin.orders.verify', $order) }}">@csrf
-                    <h3>Terima pembayaran</h3><p class="small muted">Pastikan dana {{ $rp($order->total()) }} sudah masuk sesuai bukti.</p>
+                    @if($order->paidByGateway())
+                        <h3>Jadwalkan pengerjaan</h3>
+                        <x-note kind="ok" icon="check-circle">Lunas {{ $rp($order->total()) }} lewat Midtrans ({{ $order->midtrans_type }}) pada {{ $F::dt($order->paid_at) }}. Dana sudah terkonfirmasi otomatis, tidak perlu diperiksa manual.</x-note>
+                    @else
+                        <h3>Terima pembayaran</h3><p class="small muted">Pastikan dana {{ $rp($order->total()) }} sudah masuk sesuai bukti.</p>
+                    @endif
                     @if($order->package_id)
                         <div class="form-grid">
                             <x-field name="pic" label="Penanggung jawab" required :value="$S::PICS[0]" :options="array_combine($S::PICS, $S::PICS)" />
@@ -32,11 +37,13 @@
                     @endif
                     <div><button class="btn btn-primary" type="submit"><x-icon name="check" size="sm" />{{ $order->package_id ? 'Terima & mulai konsultasi' : 'Terima & terapkan' }}</button></div>
                 </form>
+                @unless($order->paidByGateway())
                 <form class="stack-sm" method="post" action="{{ route('admin.orders.reject', $order) }}">@csrf
                     <h3>Tolak bukti</h3><p class="small muted">Pesanan kembali ke Menunggu Pembayaran dan pelanggan diminta mengunggah ulang.</p>
                     <x-field name="reason" label="Alasan penolakan" required :rows="2" placeholder="Contoh: Nominal kurang kode unik Rp162." />
                     <div><button class="btn btn-danger-ghost" type="submit"><x-icon name="x" size="sm" />Tolak bukti</button></div>
                 </form>
+                @endunless
             </div>
             @break
         @case('menunggu_bayar')

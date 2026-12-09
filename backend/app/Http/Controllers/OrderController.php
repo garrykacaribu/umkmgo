@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Support\Fmt;
+use App\Notifications\OrderUpdate;
+use App\Support\Midtrans;
+use App\Support\Notify;
 use App\Support\Status;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,7 +39,15 @@ class OrderController extends Controller
         if ($order->status !== 'menunggu_bayar') {
             return redirect()->route('orders.show', $order)->with('info', 'Pembayaran untuk pesanan ini sudah dikirim.');
         }
-        return view('orders.payment', ['order' => $order, 'site' => Setting::all_values()]);
+        $pay = app(Midtrans::class);
+        return view('orders.payment', [
+            'order' => $order,
+            'site' => Setting::all_values(),
+            'onlinePay' => $pay->enabled(),
+            'snapScript' => $pay->snapScript(),
+            'snapClientKey' => $pay->clientKey(),
+            'snapSandbox' => ! $pay->production(),
+        ]);
     }
 
     public function method(Request $request, Order $order)
@@ -68,6 +79,9 @@ class OrderController extends Controller
             'status' => 'verifikasi',
         ]);
         $order->log('pelanggan', 'Mengunggah bukti pembayaran '.Fmt::rp($order->total()).'.');
+        // Admin perlu tahu ada bukti baru yang menunggu diperiksa.
+        Notify::admins($order);
+
         return redirect()->route('orders.success', $order);
     }
 

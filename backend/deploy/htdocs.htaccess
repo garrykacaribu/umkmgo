@@ -1,0 +1,21 @@
+# =====================================================================
+# Salin file ini ke htdocs/.htaccess di hosting (InfinityFree dan
+# hosting berbagi lain yang akar webnya tidak bisa dipindah).
+#
+# Tanpa file ini, pengunjung bisa membuka /.env dan membaca kata sandi
+# database. Dengan file ini, semua permintaan dibelokkan ke folder public
+# sehingga file aplikasi tidak bisa diakses dari browser.
+# =====================================================================
+
+RewriteEngine On
+
+# Semua permintaan dilayani dari folder public.
+RewriteRule (.*) /public/$1 [L]
+
+# Lapis pengaman kedua: tolak berkas sensitif walau aturan di atas gagal.
+<FilesMatch "^\.env|\.env\..*|composer\.(json|lock)|artisan$">
+    Require all denied
+</FilesMatch>
+
+# Jangan tampilkan isi folder.
+Options -Indexes

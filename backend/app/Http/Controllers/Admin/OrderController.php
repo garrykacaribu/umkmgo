@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Notifications\OrderUpdate;
 use App\Support\Fmt;
+use App\Support\Notify;
 use App\Support\Status;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -61,16 +63,22 @@ class OrderController extends Controller
         ] : [];
         $data = $request->validate($rules, ['eta.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.'], ['pic' => 'penanggung jawab', 'eta' => 'estimasi online']);
 
-        $order->paid_at = now();
-        $order->log('sistem', 'Pembayaran '.Fmt::rp($order->total()).' terverifikasi.');
-        $order->applyLinkedItems();
+        // Pesanan yang lunas lewat Midtrans sudah dicatat pembayarannya oleh webhook;
+        // langkah ini tinggal menjadwalkan pengerjaan.
+        if ($order->paid_at === null) {
+            $order->paid_at = now();
+            $order->log('sistem', 'Pembayaran '.Fmt::rp($order->total()).' terverifikasi.');
+            $order->applyLinkedItems();
+        }
 
         if ($order->package_id) {
             $order->fill(['status' => 'konsultasi', 'konsultasi_at' => now(), 'pic' => $data['pic'], 'eta' => $data['eta']])->save();
             $order->log('tim', "Penanggung jawab: {$data['pic']}. Jadwal konsultasi akan dikirim lewat WhatsApp.");
+            Notify::customer($order, OrderUpdate::LUNAS);
         } else {
             $order->save();
             $order->markOnline();
+            Notify::customer($order, OrderUpdate::ONLINE);
         }
         return back()->with('ok', "Pembayaran {$order->code} diterima.");
     }
@@ -78,11 +86,14 @@ class OrderController extends Controller
     public function reject(Request $request, Order $order)
     {
         abort_unless($order->status === 'verifikasi', 409);
+        // Dana gateway sudah masuk, jadi tidak ada bukti yang bisa ditolak.
+        abort_if($order->paidByGateway(), 409, 'Pesanan ini sudah lunas otomatis dan tidak bisa ditolak.');
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500']], [
             'reason.min' => 'Tulis alasan minimal 10 karakter agar pelanggan tahu yang harus diperbaiki.',
         ]);
         $order->update(['status' => 'menunggu_bayar', 'proof_path' => null, 'proof_name' => null, 'pay_deadline' => now()->addDay()]);
         $order->log('tim', "Bukti pembayaran ditolak: {$data['reason']} Mohon unggah ulang.");
+        Notify::customer($order, OrderUpdate::DITOLAK, $data['reason']);
         return back()->with('info', "Bukti {$order->code} ditolak. Pelanggan diminta mengunggah ulang.");
     }
 
@@ -103,6 +114,8 @@ class OrderController extends Controller
         } elseif ($next === 'uji_coba') {
             $order->log('tim', 'Pratinjau siap dicoba di pratinjau.umkmgo.id/'.$order->slug().'.');
         }
+        Notify::customer($order, $next === 'online' ? OrderUpdate::ONLINE : OrderUpdate::TAHAP, $data['note'] ?? '');
+
         return back()->with('ok', "{$order->code} dipindahkan ke {$label}.");
     }
 

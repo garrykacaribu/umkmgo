@@ -40,7 +40,9 @@ Gunakan tombol **Panduan demo** di strip atas untuk menjalankan 6 skenario uji. 
 
 ## Versi backend (Laravel + MySQL)
 
-Folder [`backend/`](backend/) berisi aplikasi lengkap dengan Laravel 12 dan database MySQL: akun sungguhan, pesanan tersimpan di database, unggah bukti bayar, panel admin, tiket, dan 12 tes otomatis. Cara menjalankan ada di [`backend/README.md`](backend/README.md).
+Folder [`backend/`](backend/) berisi aplikasi lengkap dengan Laravel 12 dan database MySQL: akun sungguhan, pesanan tersimpan di database, unggah bukti bayar, panel admin, tiket, **pembayaran otomatis lewat Midtrans**, **notifikasi email**, dan 28 tes otomatis. Cara menjalankan ada di [`backend/README.md`](backend/README.md).
+
+Panduan menerbitkannya ke internet dengan hosting gratis ada di [`backend/deploy/README.md`](backend/deploy/README.md).
 
 ## Keterbatasan versi demo (index.html)
 

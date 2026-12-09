@@ -9,6 +9,7 @@ use App\Http\Controllers\FileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,9 @@ Route::post('/keranjang/layanan', [CartController::class, 'addAddon'])->name('ca
 Route::patch('/keranjang/{index}', [CartController::class, 'update'])->whereNumber('index')->name('cart.update');
 Route::delete('/keranjang/{index}', [CartController::class, 'remove'])->whereNumber('index')->name('cart.remove');
 
+// Webhook Midtrans — tanpa sesi & CSRF, keasliannya dibuktikan signature_key.
+Route::post('/midtrans/notifikasi', [PaymentController::class, 'notify'])->name('midtrans.notify');
+
 /*
 |--------------------------------------------------------------------------
 | Autentikasi
@@ -40,7 +44,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/daftar', [AuthController::class, 'register']);
+    Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::get('/lupa-password', [PasswordController::class, 'request'])->name('password.request');
     Route::post('/lupa-password', [PasswordController::class, 'email'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [PasswordController::class, 'reset'])->name('password.reset');
@@ -61,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/pesanan/{order}/bayar', [OrderController::class, 'payment'])->name('orders.payment');
     Route::post('/pesanan/{order}/metode', [OrderController::class, 'method'])->name('orders.method');
+    Route::post('/pesanan/{order}/bayar-online', [PaymentController::class, 'snap'])
+        ->middleware('throttle:12,1')->name('orders.snap');
     Route::post('/pesanan/{order}/bukti', [OrderController::class, 'uploadProof'])->name('orders.proof');
     Route::get('/pesanan/{order}/berhasil', [OrderController::class, 'success'])->name('orders.success');
     Route::get('/pesanan/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');

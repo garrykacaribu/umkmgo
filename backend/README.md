@@ -93,7 +93,13 @@ Ulang dari awal kapan saja: `php artisan migrate:fresh --seed`
 ```bash
 php artisan test
 ```
-Ada 12 tes fitur (`tests/Feature/UmkmgoFlowTest.php`) yang menguji halaman publik, login, daftar, alur lengkap pesan → bayar → verifikasi admin → materi → uji coba → revisi → online, hak akses, ubah harga paket, tiket, dan perpanjangan perawatan.
+Ada **28 tes fitur** di tiga berkas:
+
+| Berkas | Isi |
+|---|---|
+| `tests/Feature/UmkmgoFlowTest.php` | 12 tes: halaman publik, login, daftar, alur lengkap pesan → bayar → verifikasi admin → materi → uji coba → revisi → online, hak akses, ubah harga paket, tiket, perpanjangan perawatan |
+| `tests/Feature/MidtransTest.php` | 10 tes: pembuatan token Snap, kecocokan total, penolakan signature palsu, pelunasan otomatis, notifikasi ganda, transaksi kedaluwarsa, hak akses |
+| `tests/Feature/NotifikasiTest.php` | 6 tes: email pesanan dibuat, pembayaran diterima, bukti ditolak, website online, dan jaminan bahwa kegagalan SMTP tidak membatalkan pesanan |
 
 ---
 
@@ -226,8 +232,53 @@ erDiagram
 
 ---
 
+## Pembayaran otomatis (Midtrans)
+
+Selain transfer manual, pesanan bisa dibayar lewat **Midtrans Snap**: Virtual Account, QRIS, GoPay, atau kartu. Pesanan langsung lunas tanpa unggah bukti dan tanpa menunggu admin memeriksa.
+
+Aktifkan dengan mengisi `.env`:
+
+```env
+MIDTRANS_ENABLED=true
+MIDTRANS_PRODUCTION=false        # false = sandbox, uang tidak sungguhan
+MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxx
+MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxx
+```
+
+Lalu isi **Payment Notification URL** di dashboard Midtrans dengan `https://alamat-situs/midtrans/notifikasi`. Tanpa itu status pesanan tidak berubah otomatis.
+
+Catatan teknis:
+- Tidak memakai SDK tambahan; permintaan dikirim langsung lewat `Http` (`app/Support/Midtrans.php`).
+- Webhook dikecualikan dari CSRF dan keasliannya dibuktikan `signature_key` (SHA-512).
+- Notifikasi ulang dari Midtrans aman: pelunasan hanya dicatat sekali.
+- Setiap percobaan bayar memakai `order_id` baru (`UMG-2612-003-1`), karena Midtrans menolak ID yang diulang.
+
+---
+
+## Notifikasi email
+
+Email dikirim ke pelanggan saat pesanan dibuat, pembayaran diterima, bukti ditolak, tahap pengerjaan berpindah, dan website online. Admin diberi email saat ada pesanan baru atau bukti bayar baru.
+
+Pengiriman dibungkus `app/Support/Notify.php`: kalau SMTP gagal, pesanan tetap tersimpan dan penyebabnya dicatat di `storage/logs/laravel.log`.
+
+---
+
+## Menerbitkan ke internet
+
+Panduan lengkap ada di [`deploy/README.md`](deploy/README.md): menyiapkan database produksi, folder `vendor`, akun hosting gratis, HTTPS, SMTP, sampai Midtrans. Contoh pengaturan server ada di `.env.production.example`, dan `deploy/htdocs.htaccess` dipakai agar file aplikasi tidak bisa dibuka dari browser.
+
+Isi awal server memakai seeder terpisah tanpa data palsu:
+
+```bash
+php artisan db:seed --class=ProductionSeeder --force
+```
+
+---
+
 ## Keterbatasan (dan rencana berikutnya)
 
-- Email (reset kata sandi) memakai `MAIL_MAILER=log`, jadi tautan tersimpan di `storage/logs/laravel.log`. Untuk email sungguhan, isi pengaturan SMTP di `.env`.
-- Pembayaran masih **transfer manual dengan verifikasi admin**. Integrasi payment gateway (Midtrans/Xendit) dan notifikasi WhatsApp otomatis belum dibuat.
+- **Verifikasi email pendaftar belum ada**, jadi siapa pun bisa mendaftar dengan alamat palsu.
+- **Notifikasi WhatsApp otomatis belum dibuat**; tombol pengingat hanya mencatat di riwayat.
+- **Tidak ada pekerja antrian** di hosting gratis, sehingga email dikirim langsung saat permintaan berlangsung.
+- Syarat & Ketentuan dan Kebijakan Privasi masih berisi teks contoh.
 - Nomor rekening dan WhatsApp di pengaturan adalah contoh; ubah lewat menu **Pengaturan** admin.

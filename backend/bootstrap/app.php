@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
+        // Webhook Midtrans datang dari server mereka, bukan dari browser pengguna.
+        $middleware->validateCsrfTokens(except: ['midtrans/notifikasi']);
+        // Di hosting berbagi, HTTPS diterminasi di depan aplikasi.
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn ($request) => $request->user()?->isAdmin() ? route('admin.dashboard') : route('orders.index'));
     })

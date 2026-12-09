@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Setting;
+use App\Notifications\OrderUpdate;
 use App\Support\Cart;
+use App\Support\Notify;
 use App\Support\Status;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +129,9 @@ class CheckoutController extends Controller
             $cart->clear();
             return $order;
         });
+
+        Notify::customer($order, OrderUpdate::DIBUAT);
+        Notify::admins($order);
 
         return redirect()->route('orders.payment', $order)->with('ok', "Pesanan {$order->code} dibuat. Selesaikan pembayaran.");
     }
